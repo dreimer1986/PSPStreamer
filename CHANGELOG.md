@@ -2,6 +2,11 @@
 
 ## Additional unreleased changes
 
+- FuSa Fullscreen 0.29 test candidate: recognize Sony TV source mode 0x6D1
+  (480x272) in the shared interlace policy, allowing manual/automatic zoom
+  and game-mode redirection. Log cable and source details before rejection.
+  Reporter composite validation remains pending; rendering and cadence unchanged.
+
 - FTP 0.6 staged-start candidate: replace the boot-time FTP service with a
   small loader and load PSPStreamFTPService.prx only after stable XMB readiness.
   Keep the existing INI and single plugin entry; log delayed module load/start

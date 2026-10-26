@@ -24,7 +24,7 @@
 #define FS_OSD_SERVER 1
 #include "../psp-overclock/fullscreen_osd.h"
 #include "../psp-overclock/overlay_pixels.h"
-PSP_MODULE_INFO("FuSaFullscreen",0x1006,0,28);
+PSP_MODULE_INFO("FuSaFullscreen",0x1006,0,29);
 PSP_NO_CREATE_MAIN_THREAD();
 static int (*set_internal)(int,void *,int,int,int);
 static int (*internal_entry)(int,void *,int,int,int);
@@ -543,12 +543,16 @@ static int start_scale(void)
     void *src=NULL;int stride=0,fmt=-1;
     if(suspended||expanded||internal_users||internal_hooked||mode_hooked||mode_users||mode_query_users||wait_users)return -1;
     output_cable=cable_type();
+    record("start cable type",output_cable);
+    record("start scan preference",scan_preference);
+    int mode_rc=sceDisplayGetMode(&old_mode,&old_w,&old_h);
+    record("start mode query",mode_rc);
+    if(mode_rc>=0){record("start mode",old_mode);record("start width",old_w);record("start height",old_h);}
     if(!tv_cable_supported(output_cable)){record("TV cable required",output_cable);return -1;}
-    if(sceDisplayGetMode(&old_mode,&old_w,&old_h)<0||
+    if(mode_rc<0||
        !(fs_game_tv_layout(old_mode,old_w,old_h)||
          (((sceKernelGetModel()==1&&output_cable==1)||scan_preference==TV_SCAN_INTERLACED)&&old_mode==0&&old_w==480&&old_h==272))){
-        record("start in Sony game TV mode",-1);record("start mode",old_mode);
-        record("start width",old_w);record("start height",old_h);return -1;}
+        record("start in Sony game TV mode",-1);return -1;}
     if(sceGeEdramGetSize()!=0x200000){record("VRAM already expanded; refuse ownership",-1);return -1;}
     output_interlaced=tv_choose_interlaced(output_cable,scan_preference,old_mode);
     record("TV cable",output_cable);record("interlaced scanout",output_interlaced);
@@ -623,7 +627,7 @@ static int setup(void)
 static int work(SceSize size,void *args)
 {
     (void)size;(void)args;
-    record("FuSaFullscreen 0.28 interlaced candidate",sceKernelDevkitVersion());
+    record("FuSaFullscreen 0.29 Sony 6D1 candidate",sceKernelDevkitVersion());
     int osd_rc=sceIoAddDrv(&osd_driver);osd_registered=osd_rc>=0;record("fullscreen OSD mailbox",osd_rc);
     read_auto_config();record("auto zoom enabled",auto_zoom);record("auto zoom delay seconds",auto_delay);
     record("keep fullscreen enabled",keep_fullscreen);

@@ -12,7 +12,9 @@
 enum { TV_SCAN_AUTO, TV_SCAN_INTERLACED, TV_SCAN_PROGRESSIVE };
 static inline int tv_model_has_output(int model) {return model>0 && model!=10;}
 static inline int tv_cable_supported(int cable) {return cable==1 || cable==2;}
-static inline int tv_mode_interlaced(int mode) {return mode==0x1d1 || mode==0x2d1;}
+/* 0x6d1/480x272 was observed on a reporter's Sony game TV path.
+ * Recognize that exact mode, not arbitrary modes sharing the low byte. */
+static inline int tv_mode_interlaced(int mode) {return mode==0x1d1 || mode==0x2d1 || mode==0x6d1;}
 static inline int tv_choose_interlaced(int cable,int preference,int previous_mode) {
     return cable==1 || (cable==2 && (preference==TV_SCAN_INTERLACED ||
         (preference==TV_SCAN_AUTO && tv_mode_interlaced(previous_mode))));

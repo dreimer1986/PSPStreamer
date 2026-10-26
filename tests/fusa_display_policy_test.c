@@ -13,6 +13,12 @@ int main(void)
     assert(!fs_redirect_mode(0,0,0,0,480,272));
     assert(fs_redirect_mode(1,0,0,0x1d1,480,272));
     assert(fs_game_tv_layout(0x2d1,480,272));
+    assert(fs_game_tv_layout(0x6d1,480,272)); /* Reporter Sony mode. */
+    assert(fs_redirect_mode(1,0,0,0x6d1,480,272));
+    assert(!fs_redirect_mode(1,0,1,0x6d1,480,272));
+    assert(!fs_redirect_mode(1,1,0,0x6d1,480,272));
+    assert(!fs_game_tv_layout(0x6d1,720,503));
+    assert(!fs_game_tv_layout(0x6d2,480,272));
     assert(!fs_redirect_mode(1,0,0,0x1d2,720,480));
     assert(fs_report_game_mode(1,0,0));
     assert(!fs_report_game_mode(0,0,0)); /* Restore/suspend/inactive. */

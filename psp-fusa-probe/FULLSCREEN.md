@@ -1,4 +1,19 @@
-# FuSa Fullscreen 0.28
+# FuSa Fullscreen 0.29 — Sony 0x6D1 test candidate
+
+Recognizes the reporter's `0x6D1`, 480x272 Sony TV source for manual zoom,
+automatic zoom and subsequent game mode transitions. The previous version
+rejected this source before enabling fullscreen. Cable type, scan preference
+and source mode are now logged before cable/mode rejection. Encoder selection,
+field packing and output cadence are unchanged; this is not a latency fix.
+
+For this focused test, replace only `FuSaFullscreen.prx`, preserve your INI,
+and enable `report=1`. Cold-start a game with composite connected, try automatic
+zoom and NOTE+R, then repeat separately with component interlaced. Save each
+`fullscreen.log` before the next test and label the cable/PSP model. Check the
+game, PS menu and return to XMB. A successful start should progress beyond
+`start mode ... 000006D1` to `720x480 output`, `first fullscreen frame` and
+nonzero frame counts. Report signal/color, fullscreen and delay separately.
+This package updates FuSa only, not PSPStreamer or the other plugins.
 
 Optional `tv_scan=0` follows Sony, `1` forces interlaced for component CRTs,
 `2` requests progressive on component. Composite/S-video always remain

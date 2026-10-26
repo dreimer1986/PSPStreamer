@@ -12,6 +12,11 @@ int main(void)
     assert(tv_choose_interlaced(1,TV_SCAN_PROGRESSIVE,0));
     assert(!tv_choose_interlaced(2,TV_SCAN_AUTO,0));
     assert(tv_choose_interlaced(2,TV_SCAN_AUTO,0x2d1));
+    assert(tv_mode_interlaced(0x6d1));
+    assert(tv_choose_interlaced(2,TV_SCAN_AUTO,0x6d1));
+    assert(tv_choose_interlaced(1,TV_SCAN_PROGRESSIVE,0x6d1));
+    assert(!tv_choose_interlaced(2,TV_SCAN_PROGRESSIVE,0x6d1));
+    assert(!tv_mode_interlaced(0x6d2)&&!tv_mode_interlaced(0x7d1));
     assert(tv_choose_interlaced(2,TV_SCAN_INTERLACED,0x1d2));
     assert(!tv_choose_interlaced(2,TV_SCAN_PROGRESSIVE,0x1d1));
     const unsigned pixels=768*TV_FIELD_ROWS;
