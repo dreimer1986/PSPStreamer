@@ -13,7 +13,8 @@ zoom and NOTE+R, then repeat separately with component interlaced. Save each
 game, PS menu and return to XMB. A successful start should progress beyond
 `start mode ... 000006D1` to `720x480 output`, `first fullscreen frame` and
 nonzero frame counts. Report signal/color, fullscreen and delay separately.
-This package updates FuSa only, not PSPStreamer or the other plugins.
+The standalone FuSa ZIP updates FuSa only. The combined TV-cable test ZIP also
+contains rebuilt PSPStreamer, PSPConsolizer and StreamerOC components.
 
 Optional `tv_scan=0` follows Sony, `1` forces interlaced for component CRTs,
 `2` requests progressive on component. Composite/S-video always remain

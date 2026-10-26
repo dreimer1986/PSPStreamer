@@ -24,6 +24,12 @@ static unsigned controller_tv_button(unsigned long long now,int connected,int st
 }
 int main(int argc,char **argv){
     assert(argc==2);controller_tvout=2;
+    if(!strcmp(argv[1],"already-6d1")){
+        display_mode=0x6d1;
+        assert(!controller_tv_button(1,0,0,1));
+        assert(!controller_tv_button(9000001,0,0,1));
+        assert(!controller_tv_hold_until);return 0;
+    }
     if(!strcmp(argv[1],"slow-log"))log_delay=3300000;
     assert(!controller_tv_button(1,0,0,1));
     assert(!controller_tv_button(8000001,0,0,1));
@@ -37,6 +43,10 @@ int main(int argc,char **argv){
         display_mode=1;assert(controller_tv_button(10400001,0,0,1)==PSP_CTRL_SCREEN);
         assert(controller_tv_button(10699999,0,0,1)==PSP_CTRL_SCREEN);
         assert(!controller_tv_button(10700001,0,0,1));
+    }else if(!strcmp(argv[1],"confirm-6d1")){
+        display_mode=0x6d1;
+        assert(controller_tv_button(10100001,0,0,1)==PSP_CTRL_SCREEN);
+        assert(!controller_tv_button(10400001,0,0,1));
     }else if(!strcmp(argv[1],"timeout")){
         assert(controller_tv_button(15999999,0,0,1)==PSP_CTRL_SCREEN);
         assert(!controller_tv_button(16000001,0,0,1));

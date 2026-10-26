@@ -2,6 +2,11 @@
 
 ## Additional unreleased changes
 
+- Combined 0x6D1 TV-cable test package: rebuild PSPStreamer, its USB bridge,
+  PSPConsolizer and its overlay bridge, StreamerOC and FuSa 0.29. Shared
+  recognition covers automatic scan choice and both overlay paths. Preserve
+  user configuration; no firmware/server/FTP changes or latency-fix claim.
+
 - FuSa Fullscreen 0.29 test candidate: recognize Sony TV source mode 0x6D1
   (480x272) in the shared interlace policy, allowing manual/automatic zoom
   and game-mode redirection. Log cable and source details before rejection.

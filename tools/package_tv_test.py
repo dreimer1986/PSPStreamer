@@ -33,7 +33,8 @@ def main():
     start, end = struct.unpack_from('<2I', pbp, 32)
     if pbp[start:end] != files[app + 'PSPStreamer.prx']:
         raise SystemExit('EBOOT.PBP and PSPStreamer.prx do not match')
-    for name in ('cooleyesBridge.prx', 'dvemgr.prx', 'StreamMasterUSB.prx',
+    add(ROOT / 'psp-client/streammaster_usb/StreamMasterUSB.prx', app + 'StreamMasterUSB.prx')
+    for name in ('cooleyesBridge.prx', 'dvemgr.prx',
                  'MilkDrop2-license.txt', 'PNG-zlib-license.txt', 'PSPLINK-license.txt'):
         add(args.seed / 'PSPStreamer' / name, app + name)
     add(ROOT / 'psp-client/assets/subtitle_font.raw', app + 'subtitle_font.raw')

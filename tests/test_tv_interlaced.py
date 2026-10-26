@@ -23,7 +23,7 @@ class InterlacedTests(unittest.TestCase):
             output = pathlib.Path(directory) / 'hold'
             subprocess.run(['cc', '-std=c11', '-Wall', '-Wextra', '-Werror',
                             str(ROOT / 'tests/tvout_hold_test.c'), '-o', str(output)], check=True)
-            for case in ('confirm', 'timeout', 'slow-log', 'suspend'):
+            for case in ('confirm', 'confirm-6d1', 'already-6d1', 'timeout', 'slow-log', 'suspend'):
                 subprocess.run([str(output), case], check=True, timeout=5)
 
 

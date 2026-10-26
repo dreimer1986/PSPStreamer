@@ -1,5 +1,24 @@
 # TV cable test candidate — PSPStreamer and plugins
 
+## 0x6D1 combined update (FuSa 0.29)
+
+This package rebuilds PSPStreamer (O3/LTO), its USB bridge, PSPConsolizer's
+loader and USB/overlay bridge, StreamerOC, and FuSa Fullscreen against the
+current sources. The shared interlace recognition now includes the reporter's
+Sony `0x6D1` mode. PSPStreamer follows it in automatic scan selection; both
+overlay implementations recognize it for field-packed 503-row buffers. Sony
+button activation already accepts external modes including 0x6D1 and must not
+toggle a connected TV back to LCD. FuSa accepts the 480x272 source for manual
+and automatic activation and mode transitions, and logs cable/mode details
+before rejecting a start. Native output remains 0x1D1 with 720x503 storage;
+0x6D1 is recognized as an incoming Sony mode, not blindly forced on the encoder.
+
+Component interlace has been reported to show a picture, but also delay.
+Composite success is not yet confirmed. This update does not change encoder
+selection, field ordering, pixel formats or frame timing. Keep separate logs
+for each cable; do not interpret mode recognition as hardware validation.
+FTP is deliberately excluded: its unrelated VSH startup diagnosis remains open.
+
 New paths are **UNTESTED ON HARDWARE**. Keep the previous working packages.
 No ESP32 firmware, server, Xbox, FTP or audio-clock change is required.
 
