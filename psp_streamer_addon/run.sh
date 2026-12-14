@@ -4,6 +4,11 @@ export MEDIA_ROOTS=/media
 export PSP_STREAMER_STATE_DIR=/data
 export PSP_STREAMER_LEGACY_STATE_DIR="${HOME}/.cache/psp-streamer"
 export PSP_STREAMER_DOWNLOAD_DIR=/data/downloads
+if bashio::config.has_value 'download_retention_hours'; then
+    export PSP_STREAMER_DOWNLOAD_RETENTION_HOURS="$(bashio::config 'download_retention_hours')"
+else
+    export PSP_STREAMER_DOWNLOAD_RETENTION_HOURS=1
+fi
 export PSP_STREAMER_RADIO_DIR=/data
 export PORT="$(bashio::config 'port')"
 export MAX_TRANSCODES="$(bashio::config 'max_transcodes')"

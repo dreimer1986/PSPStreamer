@@ -3,6 +3,8 @@
 Only server-issued job IDs address files; neither API accepts filesystem paths.
 The PSP commits a download only after all manifest files have arrived.
 """
+from contextlib import contextmanager
+import logging
 import hashlib
 import json
 from pathlib import Path
@@ -19,12 +21,15 @@ MAX_JOBS = 128
 
 
 class OfflineQueue:
-    def __init__(self, root, library, command_builder, parse_cues, slots):
+    def __init__(self, root, library, command_builder, parse_cues, slots, retention_seconds=0):
         self.root = Path(root)
         self.library, self.command_builder, self.parse_cues, self.slots = library, command_builder, parse_cues, slots
         self.lock = threading.RLock()
         self.wake = threading.Event()
         self.stopping = threading.Event()
+        self.retention_seconds = max(0, float(retention_seconds))
+        self.active_downloads = {}
+        self.next_cleanup = 0.0
         self.jobs = {}
         self.process = None
         self.thread = None
@@ -65,11 +70,52 @@ class OfflineQueue:
                 self.thread.join(timeout=5)
 
     def _save(self, job):
+        job['updated'] = time.time()
         folder = self.root / job['job']
         folder.mkdir(exist_ok=True)
         temporary = folder / 'job.json.tmp'
         temporary.write_text(json.dumps(job, ensure_ascii=False))
         temporary.replace(folder / 'job.json')
+
+    @contextmanager
+    def download(self, key):
+        """Keep a package while it is transferred; retention starts afterwards."""
+        with self.lock:
+            self.pin(key)
+            self.active_downloads[key] = self.active_downloads.get(key, 0) + 1
+        try:
+            yield
+        finally:
+            with self.lock:
+                self.active_downloads[key] -= 1
+                if not self.active_downloads[key]:
+                    del self.active_downloads[key]
+                if key in self.jobs:
+                    self._save(self.jobs[key])
+
+    def cleanup_expired(self, now=None):
+        if not self.retention_seconds:
+            return
+        now = time.time() if now is None else now
+        with self.lock:
+            for key, job in list(self.jobs.items()):
+                if (job['state'] not in {'ready', 'error', 'cancelled'}
+                        or job.get('cache_owner') or self.active_downloads.get(key)
+                        or getattr(self, 'active_key', None) == key):
+                    continue
+                if now - max(job.get('updated', 0), job.get('created', 0)) < self.retention_seconds:
+                    continue
+                folder = self.root / key
+                if folder.is_symlink() or folder.resolve().parent != self.root.resolve():
+                    continue
+                try:
+                    shutil.rmtree(folder)
+                except FileNotFoundError:
+                    pass
+                except OSError:
+                    logging.getLogger(__name__).exception('Cannot expire offline package %s', key)
+                    continue
+                del self.jobs[key]
 
     def preferences(self, values=None):
         with self.lock:
@@ -113,7 +159,8 @@ class OfflineQueue:
             job = self.jobs.get(key)
             if not job:
                 raise ValueError('Unknown download job')
-            if job.pop('cache_owner', None) is not None:
+            was_reserved = job.pop('cache_owner', None) is not None
+            if was_reserved or self.retention_seconds:
                 self._save(job)
             return dict(job)
 
@@ -199,7 +246,7 @@ class OfflineQueue:
                     shutil.rmtree(self.root / job['job'], ignore_errors=True)
                 raise
             self.jobs.update((job['job'], job) for job in new_jobs)
-            # A manual request pins a reused cache package permanently. Ownership
+            # A manual request protects a reused package from reserve eviction. Ownership
             # is private worker metadata, never accepted from API payloads.
             if cache_owner is None:
                 for job in selected:
@@ -461,6 +508,9 @@ class OfflineQueue:
 
     def _worker(self):
         while not self.stopping.is_set():
+            if time.monotonic() >= self.next_cleanup:
+                self.cleanup_expired()
+                self.next_cleanup = time.monotonic() + 60
             with self.lock:
                 job = next((j for j in self.jobs.values() if j['state'] == 'queued'), None)
             if job is None:

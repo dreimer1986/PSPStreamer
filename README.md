@@ -86,3 +86,7 @@ targets marked **UNTESTED** have not been hardware-verified.
 
 Bug reports with relevant logs, console/controller details and reproducible steps
 are welcome. Screenshots of the real LCD/TV interface are welcome too.
+
+### Temporary server downloads
+
+The Home Assistant app removes finished offline download packages after one hour without access. Active transfers and conversions are protected. Set `download_retention_hours` to another interval (0 disables expiry). Source media and files already downloaded to a client are never removed. Automatic episode reserves remain controlled by their own cache settings. Standalone servers can opt in with `PSP_STREAMER_DOWNLOAD_RETENTION_HOURS`.

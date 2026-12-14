@@ -1,5 +1,11 @@
 # Changelog
 
+## Home Assistant add-on 0.1.83
+
+- Add configurable expiry for server-side offline downloads (default one hour;
+  zero disables expiry), including existing packages. Protect active transfers
+  and conversions and preserve source media and client-side files.
+
 ## Additional unreleased changes
 
 - Combined 0x6D1 TV-cable test package: rebuild PSPStreamer, its USB bridge,

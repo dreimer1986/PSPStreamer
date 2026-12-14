@@ -1,3 +1,13 @@
+# 0.1.83
+
+- Automatically remove finished, failed and cancelled offline download packages
+  after one hour without access. **This also applies to existing old packages.**
+- Configure `download_retention_hours` from 1 to 720 hours, or set it to `0` to
+  retain packages indefinitely. Active transfers and conversions are protected;
+  the timer restarts after a download finishes.
+- Source media, client-side downloads and separately managed episode reserves
+  are not deleted by this cleanup.
+
 # 0.1.82
 
 - Hide unused MP3 playback quality for optical PSP output, also when using

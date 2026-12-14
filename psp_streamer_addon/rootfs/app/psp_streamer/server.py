@@ -1023,79 +1023,81 @@ class AppHandler(BaseHTTPRequestHandler):
             self.send_error_json(HTTPStatus.INTERNAL_SERVER_ERROR, "Internal server error")
 
     def offline_export(self, key: str) -> None:
-        # Pin open descriptors under the queue lock, then release it before
-        # streaming. A concurrent deletion cannot mix or truncate the bundle.
-        with ExitStack() as opened:
-            with self.server.offline.lock:
-                job = self.server.offline.get(key)
-                if job['state'] != 'ready':
-                    raise ValueError('Conversion is not ready for export')
-                files = []
-                for number in range(len(job['files'])):
-                    path, entry = self.server.offline.file(key, number)
-                    source = opened.enter_context(path.open('rb'))
-                    if os.fstat(source.fileno()).st_size != entry['size']:
-                        raise ValueError('Converted file size changed; create a new job')
-                    files.append((source, entry))
-            self.connection.settimeout(30)
-            self.close_connection = True
-            self.send_response(200)
-            self.send_header('Content-Type', 'application/zip')
-            self.send_header('Content-Disposition', f'attachment; filename="PSPStreamer-{key}.zip"')
-            self.send_header('Cache-Control', 'no-store')
-            self.send_header('Connection', 'close')
-            self.end_headers()
-            prefix = f'PSP/VIDEO/PSPStreamer/{key}/'
-            try:
-                # No second video-sized file on HA storage; no recompression
-                # of H.264/MP3. ZIP's data descriptors support a socket sink.
-                with zipfile.ZipFile(self.wfile, 'w', compression=zipfile.ZIP_STORED, allowZip64=True) as archive:
-                    for source, entry in files:
-                        digest = hashlib.sha256()
-                        with archive.open(prefix + entry['name'], 'w', force_zip64=True) as target:
-                            while block := source.read(256 * 1024):
-                                digest.update(block)
-                                target.write(block)
-                        if digest.hexdigest() != entry['sha256']:
-                            raise ValueError('Converted file checksum changed')
-                    # Disk job.json is pretty-printed. PSP's narrow parser
-                    # requires the same compact form as its HTTP manifest.
-                    archive.writestr(prefix + 'job.json', json.dumps(job, ensure_ascii=False, separators=(',', ':')).encode('utf-8'))
-                    archive.writestr(prefix + 'ready', b'1')
-            except (OSError, ValueError) as exc:
-                # Headers already went out: never append JSON to a ZIP body.
-                # In particular, a failed integrity check must not emit ready.
-                self.log_error('Offline export interrupted: %r', exc)
+        with self.server.offline.download(key):
+            # Pin open descriptors under the queue lock, then release it before
+            # streaming. A concurrent deletion cannot mix or truncate the bundle.
+            with ExitStack() as opened:
+                with self.server.offline.lock:
+                    job = self.server.offline.get(key)
+                    if job['state'] != 'ready':
+                        raise ValueError('Conversion is not ready for export')
+                    files = []
+                    for number in range(len(job['files'])):
+                        path, entry = self.server.offline.file(key, number)
+                        source = opened.enter_context(path.open('rb'))
+                        if os.fstat(source.fileno()).st_size != entry['size']:
+                            raise ValueError('Converted file size changed; create a new job')
+                        files.append((source, entry))
+                self.connection.settimeout(30)
+                self.close_connection = True
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/zip')
+                self.send_header('Content-Disposition', f'attachment; filename="PSPStreamer-{key}.zip"')
+                self.send_header('Cache-Control', 'no-store')
+                self.send_header('Connection', 'close')
+                self.end_headers()
+                prefix = f'PSP/VIDEO/PSPStreamer/{key}/'
+                try:
+                    # No second video-sized file on HA storage; no recompression
+                    # of H.264/MP3. ZIP's data descriptors support a socket sink.
+                    with zipfile.ZipFile(self.wfile, 'w', compression=zipfile.ZIP_STORED, allowZip64=True) as archive:
+                        for source, entry in files:
+                            digest = hashlib.sha256()
+                            with archive.open(prefix + entry['name'], 'w', force_zip64=True) as target:
+                                while block := source.read(256 * 1024):
+                                    digest.update(block)
+                                    target.write(block)
+                            if digest.hexdigest() != entry['sha256']:
+                                raise ValueError('Converted file checksum changed')
+                        # Disk job.json is pretty-printed. PSP's narrow parser
+                        # requires the same compact form as its HTTP manifest.
+                        archive.writestr(prefix + 'job.json', json.dumps(job, ensure_ascii=False, separators=(',', ':')).encode('utf-8'))
+                        archive.writestr(prefix + 'ready', b'1')
+                except (OSError, ValueError) as exc:
+                    # Headers already went out: never append JSON to a ZIP body.
+                    # In particular, a failed integrity check must not emit ready.
+                    self.log_error('Offline export interrupted: %r', exc)
 
     def offline_file(self, key: str, number: int) -> None:
-        path, entry = self.server.offline.file(key, number)
-        # Open before headers: a concurrent deletion cannot produce a partial
-        # error response; an already-open download can finish on POSIX.
-        with path.open('rb') as data:
-            size = os.fstat(data.fileno()).st_size
-            start = 0
-            partial = self.headers.get('Range')
-            if partial:
-                match = re.fullmatch(r'bytes=(\d+)-', partial)
-                if not match or int(match[1]) >= size:
-                    self.send_response(416)
-                    self.send_header('Content-Range', f'bytes */{size}')
-                    self.send_header('Content-Length', '0')
-                    self.end_headers()
-                    return
-                start = int(match[1])
-            self.send_response(206 if partial else 200)
-            self.send_header('Content-Type', 'application/octet-stream')
-            self.send_header('Content-Length', str(size-start))
-            self.send_header('Accept-Ranges', 'bytes')
-            self.send_header('ETag', '"' + entry['sha256'] + '"')
-            if partial:
-                self.send_header('Content-Range', f'bytes {start}-{size-1}/{size}')
-            self.end_headers()
-            data.seek(start)
-            self.connection.settimeout(15)
-            while block := data.read(65536):
-                self.wfile.write(block)
+        with self.server.offline.download(key):
+            path, entry = self.server.offline.file(key, number)
+            # Open before headers: a concurrent deletion cannot produce a partial
+            # error response; an already-open download can finish on POSIX.
+            with path.open('rb') as data:
+                size = os.fstat(data.fileno()).st_size
+                start = 0
+                partial = self.headers.get('Range')
+                if partial:
+                    match = re.fullmatch(r'bytes=(\d+)-', partial)
+                    if not match or int(match[1]) >= size:
+                        self.send_response(416)
+                        self.send_header('Content-Range', f'bytes */{size}')
+                        self.send_header('Content-Length', '0')
+                        self.end_headers()
+                        return
+                    start = int(match[1])
+                self.send_response(206 if partial else 200)
+                self.send_header('Content-Type', 'application/octet-stream')
+                self.send_header('Content-Length', str(size-start))
+                self.send_header('Accept-Ranges', 'bytes')
+                self.send_header('ETag', '"' + entry['sha256'] + '"')
+                if partial:
+                    self.send_header('Content-Range', f'bytes {start}-{size-1}/{size}')
+                self.end_headers()
+                data.seek(start)
+                self.connection.settimeout(15)
+                while block := data.read(65536):
+                    self.wfile.write(block)
 
     def static_file(self, path: str) -> None:
         wanted = "/index.html" if path == "/" else path
@@ -1591,7 +1593,8 @@ class AppServer(ThreadingHTTPServer):
         self.series_preferences = SeriesPreferences(state_root)
         from .offline import OfflineQueue
         cache_root = os.environ.get('PSP_STREAMER_DOWNLOAD_DIR') or str(state_root / 'downloads')
-        self.offline = OfflineQueue(cache_root, library, ffmpeg_command, parse_srt_cues, self.transcode_slots)
+        self.offline = OfflineQueue(cache_root, library, ffmpeg_command, parse_srt_cues, self.transcode_slots,
+            retention_seconds=float(os.environ.get("PSP_STREAMER_DOWNLOAD_RETENTION_HOURS", "0")) * 3600)
         from .episode_cache import EpisodeCache
         self.episode_cache = EpisodeCache(self, state_root)
         if self.episode_cache.data['rules'] or any(j.get('cache_owner') for j in self.offline.jobs.values()):

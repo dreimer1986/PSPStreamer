@@ -109,3 +109,12 @@ instance; passwords are not read back. Use HTTPS for remote credentials.
 Install the matching EBOOT.PBP/PSPStreamer.prx pair. HACS integration 0.1.3
 remains compatible; this feature belongs to the server web UI, not a new entity.
 The normal Docker image contains the same implementation.
+
+## Temporary offline download packages
+
+`download_retention_hours` controls how long converted packages stay on the
+server without access. The default is **1 hour**, including old packages already
+present when upgrading. Choose 1–720 hours or `0` to disable expiry. Running
+conversions and active transfers are protected; the timer restarts when a
+transfer finishes. Original media and downloads already on a client are untouched.
+Automatic episode reserves retain their separate cache rules.
